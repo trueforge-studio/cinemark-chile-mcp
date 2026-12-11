@@ -62,8 +62,8 @@ def tool_find_seats(args):
             days=args.get("days", ""), after=args.get("after", "00:00"),
             before=args.get("before", "23:59"), exclude_dates=args.get("exclude_dates", ""),
             lang=args.get("language", ""), fmt=args.get("format", ""),
-            seats=int(args.get("seats", 4)), skip_front=int(args.get("skip_front_rows", 3)),
-            skip_back=int(args.get("skip_back_rows", 0)),
+            seats=int(args.get("seats", 4)), skip_front=int(args.get("skip_front_rows", 0)),
+            skip_back=int(args.get("skip_back_rows", 0)), prefer=args.get("prefer", "middle"),
             max_checks=int(args.get("max_functions", 40)), log=logs.append)
         return {"pelicula": title, "resumen": info, "resultados": results,
                 "nota": "fila A = pegada a la pantalla. 'mejor_bloque' = butacas contiguas más centradas."}
@@ -76,7 +76,7 @@ TOOLS = {
     "list_movies": (tool_list_movies, "Cartelera (slug, título, estado) de uno o más cines.",
                     {"theaters": {"type": "string", "description": "cines separados por coma: ids o parte del nombre. Default 'marina,urbano'"}}, []),
     "find_seats": (tool_find_seats,
-                   "Busca funciones de una película con N butacas contiguas libres, lejos de la pantalla. "
+                   "Busca funciones de una película con N butacas contiguas libres, según la preferencia de ubicación (front/middle/back). "
                    "Revisa el mapa real de cada función que cumple los filtros (tarda ~1-2 s por función). "
                    "Acota fechas/horarios para que sea rápido.",
                    {"movie": {"type": "string", "description": "título o parte del título/slug, ej 'avengers'"},
@@ -90,7 +90,8 @@ TOOLS = {
                     "language": {"type": "string", "description": "SUB o DOB"},
                     "format": {"type": "string", "description": "texto del formato: 2D, 3D, IV..."},
                     "seats": {"type": "integer", "description": "butacas juntas, default 4"},
-                    "skip_front_rows": {"type": "integer", "description": "filas cercanas a la pantalla a descartar, default 3 (A,B,C)"},
+                    "prefer": {"type": "string", "enum": ["front", "middle", "back"], "description": "dónde prefiere sentarse: front=cerca de la pantalla, middle (default), back=fondo"},
+                    "skip_front_rows": {"type": "integer", "description": "filas cercanas a la pantalla a descartar (A,B,C...), default 0"},
                     "skip_back_rows": {"type": "integer", "description": "filas del fondo a descartar, default 0"},
                     "max_functions": {"type": "integer", "description": "máximo de funciones a revisar, default 40"}},
                    ["movie"]),

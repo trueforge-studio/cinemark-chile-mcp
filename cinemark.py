@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Busca funciones de Cinemark Chile con N butacas contiguas, lejos de la pantalla.
+"""Busca funciones de Cinemark Chile con N butacas contiguas, según tu preferencia de ubicación.
 
 Uso de ejemplo:
   python3 cinemark.py --movie avengers-doomsday --theaters 570,514 \
       --from 2026-12-16 --to 2026-12-23 --days mon,tue,wed,thu,fri \
-      --after 19:00 --before 23:30 --seats 4 --skip-front-rows 3
+      --after 19:00 --before 23:30 --seats 4 --prefer middle --skip-front-rows 3
 
 Sólo usa la librería estándar.
 
@@ -183,9 +183,12 @@ def find_blocks(map_data, qty, skip_front, skip_back):
     return out
 
 
-def best_block(blocks, n_rows):
-    # Prefiere filas hacia el centro-fondo (~60% de la sala) y butacas centradas.
-    target = 0.6 * (n_rows - 1)
+PREFER = {"front": 0.0, "middle": 0.6, "back": 1.0}  # posición objetivo: 0 = pantalla, 1 = fondo
+
+
+def best_block(blocks, n_rows, prefer="middle"):
+    # Elige la fila más cercana a la zona preferida y, dentro de ella, butacas centradas.
+    target = PREFER[prefer] * (n_rows - 1)
     return min(blocks, key=lambda b: (abs(b["row_idx"] - target) + b["off_center"] * 0.5))
 
 
@@ -230,7 +233,7 @@ def parse_time(s):
 
 
 def search(c, all_th, movies, theaters, movie_id, mv_obj, d_from=None, d_to=None, days="", after="00:00",
-           before="23:59", exclude_dates="", lang="", fmt="", seats=4, skip_front=3, skip_back=0,
+           before="23:59", exclude_dates="", lang="", fmt="", seats=4, skip_front=0, skip_back=0, prefer="middle",
            max_checks=None, log=lambda m: None):
     """Devuelve (resultados, info). Reutilizable desde CLI y MCP."""
     names = {str(t["id"]): t["name"] for t in all_th}
@@ -281,7 +284,7 @@ def search(c, all_th, movies, theaters, movie_id, mv_obj, d_from=None, d_to=None
             f"({s['theaterId']}): {mark}")
         if blocks:
             n_rows = blocks[0]["rows_total"]
-            b = best_block(blocks, n_rows)
+            b = best_block(blocks, n_rows, prefer)
             results.append({
                 "fecha": s["_local"].strftime("%Y-%m-%d"),
                 "dia": DAYS_ES[s["_local"].weekday()],
@@ -313,7 +316,9 @@ def main():
     ap.add_argument("--lang", default="", help="SUB o DOB (default: ambos)")
     ap.add_argument("--format", default="", help="texto que debe contener el formato, ej: 3D, IV, 2D")
     ap.add_argument("--seats", type=int, default=4)
-    ap.add_argument("--skip-front-rows", type=int, default=3, help="filas cercanas a la pantalla a descartar (A,B,C...)")
+    ap.add_argument("--prefer", choices=list(PREFER), default="middle",
+                    help="dónde prefieres sentarte: front (cerca de la pantalla), middle (default) o back")
+    ap.add_argument("--skip-front-rows", type=int, default=0, help="filas cercanas a la pantalla a descartar (A,B,C...), default 0")
     ap.add_argument("--skip-back-rows", type=int, default=0)
     ap.add_argument("--delay", type=float, default=0.4, help="segundos entre requests")
     ap.add_argument("--json", action="store_true", help="salida JSON")
@@ -346,7 +351,7 @@ def main():
 
     results, info = search(c, all_th, movies, theaters, movie_id, mv_obj, a.d_from, a.d_to, a.days, a.after,
                            a.before, a.exclude_dates, a.lang, a.format, a.seats, a.skip_front_rows,
-                           a.skip_back_rows, log=lambda m: print(m, file=sys.stderr))
+                           a.skip_back_rows, a.prefer, log=lambda m: print(m, file=sys.stderr))
 
     if a.json:
         print(json.dumps(results, indent=2, ensure_ascii=False))
