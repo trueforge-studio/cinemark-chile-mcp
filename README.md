@@ -13,3 +13,24 @@ python3 cinemark.py --movie avengers --theaters marina,urbano,calera \
 Filtros: `--lang SUB|DOB`, `--format 2D|3D|IV`, `--exclude-dates`, `--skip-back-rows`, `--json`.
 Fila A = pegada a la pantalla. `--skip-front-rows 3` descarta A, B y C.
 El script abre una orden temporal por función para leer el mapa y la cancela de inmediato; no elige butacas ni paga.
+
+## Servidor MCP (preguntas en lenguaje natural)
+
+`mcp_server.py` expone la misma búsqueda como servidor MCP por stdio, sin dependencias.
+Herramientas: `list_theaters`, `list_movies`, `find_seats`.
+
+Registrarlo en Claude Code (ajusta la ruta):
+
+```bash
+claude mcp add --scope user cinemark -- python3 -I /ruta/a/mcp_server.py
+```
+
+Luego pregunta, por ejemplo: "¿qué día de la próxima semana hay 4 asientos juntos para Duna 3
+en Marina o Espacio Urbano, después de las 19:00 entre semana?".
+
+Por defecto revisa como máximo 40 funciones por consulta (`max_functions`).
+
+## Aviso
+
+Usa endpoints internos de cinemark.cl, que pueden cambiar sin aviso. Proyecto no oficial y sin
+relación con Cinemark; úsalo con pausas razonables entre consultas.
