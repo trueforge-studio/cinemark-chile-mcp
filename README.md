@@ -10,7 +10,10 @@ python3 cinemark.py --movie avengers --theaters marina,urbano,calera \
     --after 19:00 --before 23:00 --seats 4 --prefer middle --skip-front-rows 3
 ```
 
-Filtros: `--lang SUB|DOB`, `--format 2D|3D|IV`, `--exclude-dates`, `--skip-back-rows`, `--json`.
+Formatos: `--format IV` (también `infinity vision`) filtra Infinity Vision; `--format "3D IV"` exige ambos términos;
+`--exclude-format IV` deja fuera IV; `--movie X --list-formats` muestra qué formatos e idiomas hay en cada cine.
+
+Otros filtros: `--lang SUB|DOB`, `--exclude-dates`, `--skip-back-rows`, `--json`.
 Fila A = pegada a la pantalla. `--prefer front|middle|back` elige la zona que prefieres
 (por defecto `middle`, centro hacia el fondo). `--skip-front-rows 3` descarta A, B y C
 y `--skip-back-rows` descarta filas del fondo; por defecto no se descarta ninguna.
@@ -19,7 +22,7 @@ El script abre una orden temporal por función para leer el mapa y la cancela de
 ## Servidor MCP (preguntas en lenguaje natural)
 
 `mcp_server.py` expone la misma búsqueda como servidor MCP por stdio, sin dependencias.
-Herramientas: `list_theaters`, `list_movies`, `find_seats`.
+Herramientas: `list_theaters`, `list_movies`, `list_formats`, `find_seats`.
 
 Registrarlo en Claude Code (ajusta la ruta):
 

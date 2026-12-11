@@ -227,13 +227,40 @@ def resolve_movie(movies, spec):
     return str(hits[0]["corporateId"]), hits[0]["title"]
 
 
+FORMAT_ALIASES = {"infinity": "IV", "infinity vision": "IV", "infinityvision": "IV", "iv": "IV"}
+
+
+def format_tokens(text):
+    """'3D IV' / 'Infinity Vision 2D' -> {'3D','IV'} (alias normalizados, mayúsculas)."""
+    t = " ".join(text.upper().split())
+    for k, v in sorted(FORMAT_ALIASES.items(), key=lambda kv: -len(kv[0])):
+        t = t.replace(k.upper(), v)
+    return {x for x in t.replace(",", " ").split() if x}
+
+
+def format_matches(session_format, want="", exclude=""):
+    """want: todos los tokens deben estar en el formato ('IV', '3D IV'). exclude: ninguno debe estar."""
+    have = format_tokens(session_format)
+    return format_tokens(want) <= have and not (format_tokens(exclude) & have)
+
+
+def available_formats(c, theaters, movie_id, all_th):
+    """Resumen de formato+idioma por cine para una película: {(cine, formato, idioma): n_funciones}."""
+    names = {str(t["id"]): t["name"].replace("Cinemark ", "") for t in all_th}
+    out = {}
+    for s in c.showtimes(movie_id, theaters):
+        k = (names.get(s["theaterId"], s["theaterId"]), s["sessionFormat"], s["language"]["shortName"])
+        out[k] = out.get(k, 0) + 1
+    return [{"cine": k[0], "formato": k[1], "idioma": k[2], "funciones": n} for k, n in sorted(out.items())]
+
+
 def parse_time(s):
     h, m = s.split(":")
     return int(h) * 60 + int(m)
 
 
 def search(c, all_th, movies, theaters, movie_id, mv_obj, d_from=None, d_to=None, days="", after="00:00",
-           before="23:59", exclude_dates="", lang="", fmt="", seats=4, skip_front=0, skip_back=0, prefer="middle",
+           before="23:59", exclude_dates="", lang="", fmt="", exclude_fmt="", seats=4, skip_front=0, skip_back=0, prefer="middle",
            max_checks=None, log=lambda m: None):
     """Devuelve (resultados, info). Reutilizable desde CLI y MCP."""
     names = {str(t["id"]): t["name"] for t in all_th}
@@ -259,7 +286,7 @@ def search(c, all_th, movies, theaters, movie_id, mv_obj, d_from=None, d_to=None
             continue
         if lang and s["language"]["shortName"].upper() != lang.upper():
             continue
-        if fmt and fmt.lower() not in s["sessionFormat"].lower():
+        if (fmt or exclude_fmt) and not format_matches(s["sessionFormat"], fmt, exclude_fmt):
             continue
         if s["occupation"]["availableSeats"] < seats:
             continue
@@ -314,7 +341,11 @@ def main():
     ap.add_argument("--before", default="23:59", help="hora de inicio máxima HH:MM")
     ap.add_argument("--exclude-dates", default="", help="fechas a excluir, separadas por coma")
     ap.add_argument("--lang", default="", help="SUB o DOB (default: ambos)")
-    ap.add_argument("--format", default="", help="texto que debe contener el formato, ej: 3D, IV, 2D")
+    ap.add_argument("--format", default="",
+                    help="formato requerido: 2D, 3D, IV (o 'infinity vision'), '3D IV'... todos los términos deben estar")
+    ap.add_argument("--exclude-format", default="", help="formato a excluir, ej: IV")
+    ap.add_argument("--list-formats", action="store_true",
+                    help="con --movie: muestra qué formatos/idiomas hay por cine y sale")
     ap.add_argument("--seats", type=int, default=4)
     ap.add_argument("--prefer", choices=list(PREFER), default="middle",
                     help="dónde prefieres sentarte: front (cerca de la pantalla), middle (default) o back")
@@ -348,9 +379,13 @@ def main():
         sys.exit(str(e))
     mv_obj = next((m for m in movies if str(m["corporateId"]) == movie_id), {})
     print(f"Película: {title}", file=sys.stderr)
+    if a.list_formats:
+        for f in available_formats(c, theaters, movie_id, all_th):
+            print(f"{f['cine']:<30} {f['formato']:<8} {f['idioma']:<4} {f['funciones']} funciones")
+        return
 
     results, info = search(c, all_th, movies, theaters, movie_id, mv_obj, a.d_from, a.d_to, a.days, a.after,
-                           a.before, a.exclude_dates, a.lang, a.format, a.seats, a.skip_front_rows,
+                           a.before, a.exclude_dates, a.lang, a.format, a.exclude_format, a.seats, a.skip_front_rows,
                            a.skip_back_rows, a.prefer, log=lambda m: print(m, file=sys.stderr))
 
     if a.json:

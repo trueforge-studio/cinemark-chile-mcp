@@ -61,7 +61,7 @@ def tool_find_seats(args):
             d_from=args.get("date_from"), d_to=args.get("date_to"),
             days=args.get("days", ""), after=args.get("after", "00:00"),
             before=args.get("before", "23:59"), exclude_dates=args.get("exclude_dates", ""),
-            lang=args.get("language", ""), fmt=args.get("format", ""),
+            lang=args.get("language", ""), fmt=args.get("format", ""), exclude_fmt=args.get("exclude_format", ""),
             seats=int(args.get("seats", 4)), skip_front=int(args.get("skip_front_rows", 0)),
             skip_back=int(args.get("skip_back_rows", 0)), prefer=args.get("prefer", "middle"),
             max_checks=int(args.get("max_functions", 40)), log=logs.append)
@@ -70,11 +70,27 @@ def tool_find_seats(args):
     return _with_retry(go)
 
 
+def tool_list_formats(args):
+    def go(c):
+        all_th = c.theaters()
+        theaters = cm.resolve_theaters(all_th, args.get("theaters", "marina,urbano"))
+        movies = c.movies(theaters)
+        movie_id, title = cm.resolve_movie(movies, args["movie"])
+        return {"pelicula": title, "formatos": cm.available_formats(c, theaters, movie_id, all_th)}
+    return _with_retry(go)
+
+
 TOOLS = {
     "list_theaters": (tool_list_theaters, "Lista los cines de Cinemark Chile (id, nombre, ciudad). 'query' filtra por nombre/ciudad.",
                       {"query": {"type": "string", "description": "ej: 'viña', 'calera'"}}, []),
     "list_movies": (tool_list_movies, "Cartelera (slug, título, estado) de uno o más cines.",
                     {"theaters": {"type": "string", "description": "cines separados por coma: ids o parte del nombre. Default 'marina,urbano'"}}, []),
+    "list_formats": (tool_list_formats,
+                     "Qué formatos (2D, 3D, 2D IV, 3D IV...) e idiomas tiene una película en cada cine, con nº de funciones. "
+                     "Úsalo para saber si hay Infinity Vision antes de buscar.",
+                     {"movie": {"type": "string", "description": "título o parte del título"},
+                      "theaters": {"type": "string", "description": "cines separados por coma. Default 'marina,urbano'"}},
+                     ["movie"]),
     "find_seats": (tool_find_seats,
                    "Busca funciones de una película con N butacas contiguas libres, según la preferencia de ubicación (front/middle/back). "
                    "Revisa el mapa real de cada función que cumple los filtros (tarda ~1-2 s por función). "
@@ -88,7 +104,8 @@ TOOLS = {
                     "before": {"type": "string", "description": "hora de inicio máxima HH:MM"},
                     "exclude_dates": {"type": "string", "description": "fechas a excluir YYYY-MM-DD separadas por coma"},
                     "language": {"type": "string", "description": "SUB o DOB"},
-                    "format": {"type": "string", "description": "texto del formato: 2D, 3D, IV..."},
+                    "format": {"type": "string", "description": "formato requerido: 2D, 3D, IV o 'infinity vision', '3D IV'. Todos los términos deben estar"},
+                    "exclude_format": {"type": "string", "description": "formato a excluir, ej: IV"},
                     "seats": {"type": "integer", "description": "butacas juntas, default 4"},
                     "prefer": {"type": "string", "enum": ["front", "middle", "back"], "description": "dónde prefiere sentarse: front=cerca de la pantalla, middle (default), back=fondo"},
                     "skip_front_rows": {"type": "integer", "description": "filas cercanas a la pantalla a descartar (A,B,C...), default 0"},
