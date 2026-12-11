@@ -1,0 +1,5 @@
+# Config local del MCP (incluye rutas absolutas de tu máquina)
+.mcp.json
+__pycache__/
+.claude/
+.DS_Store
